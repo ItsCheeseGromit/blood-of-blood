@@ -9,7 +9,8 @@ A playlist of 1,505 songs, shared with family and friends.
 - **Play a song:** tap it, and it plays on the page. The list carries on from there.
 - **Find something:** search by artist or song title.
 - **Can't decide?** Tap "Shuffle all". After a search, it shuffles just your matches.
-- **Prefer YouTube?** Use the "YouTube" link beside any song, or open up to 50 at once.
+- **Make your own playlist:** tap + beside any songs, as many as you like, then open "My playlist". It's saved in your browser, and "Share" makes a link to send to others.
+- **Prefer YouTube?** Use the "YouTube" link beside any song, or open them in sets of 50.
 
 ## Good to know
 

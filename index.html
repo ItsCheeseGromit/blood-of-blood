@@ -11,11 +11,12 @@ ul{list-style:none;margin:0;padding:0 0 40px}li{border-bottom:1px solid var(--li
 .t{overflow-wrap:anywhere}.c{display:block;font-size:13px;color:var(--dim)}.d{margin-left:auto;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
 
 li:not([hidden]){display:flex;align-items:center}li .s{flex:1;min-width:0}.y{flex:none;font-size:13px;color:var(--dim);padding:14px 0 14px 14px}.y:hover{color:var(--acc)}
+[hidden]{display:none!important}.k{flex:none;width:44px;padding:0;margin-left:8px;font-size:22px;line-height:1;background:transparent;color:var(--acc);border-color:var(--line)}.k[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}#t{margin:8px 0 0;font-size:14px}#t:empty{display:none}.btns button{padding:0 12px}
 li.on .t{color:var(--acc);font-weight:600}li.bad .t{text-decoration:line-through;color:var(--dim)}body.p{padding-bottom:300px}
 #p{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:2px solid var(--acc);z-index:2;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
 #v,#v iframe{display:block;width:100%;height:200px;background:#000;border:0}.now{display:flex;gap:6px;align-items:center;margin-top:8px}#w{flex:1;min-width:0;text-align:left;font-weight:400;padding:0;border:0;color:var(--fg);background:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.now button:not(#w){padding:0 12px}#m{font-size:13px;margin:4px 0 0}#m:empty{display:none}</style></head><body>
-<header class="in"><h1>Blood of Blood</h1><p><span id="n"></span> Tap a song to play it here, and the list carries on from there.</p></header>
-<div class="bar"><div class="in"><input type="search" id="q" placeholder="Search artist or song" aria-label="Search artist or song"><div class="btns"><button id="r">Shuffle all</button><button id="f" class="alt">Open 50 on YouTube</button></div></div></div>
+<header class="in"><h1>Blood of Blood</h1><p><span id="n"></span> Tap a song to play it here, or tap + to build your own playlist.</p></header>
+<div class="bar"><div class="in"><input type="search" id="q" placeholder="Search artist or song" aria-label="Search artist or song"><div class="btns"><button id="a" hidden>Play all</button><button id="r">Shuffle all</button><button id="my" class="alt">My playlist (0)</button><button id="f" class="alt">Open 1–50 on YouTube</button><button id="sv" class="alt" hidden>Add to my playlist</button><button id="sh" class="alt" hidden>Share</button><button id="cl" class="alt" hidden>Clear</button></div><p id="t" role="status"></p></div></div>
 <main><ul id="l"></ul><p id="none" hidden>No songs match that search.</p></main>
 <section id="p" aria-label="Player" hidden><div class="in"><div id="v"></div><div class="now"><button id="w" title="Show in list"></button><button id="b" class="alt">Back</button><button id="x">Next</button><button id="c" class="alt">Close</button></div><p id="m" role="status"></p></div></section>
 <script>
@@ -25,8 +26,9 @@ const fmt=d=>d?(d>=3600?Math.floor(d/3600)+':'+String(Math.floor(d%3600/60)).pad
 const el=(t,c,x)=>{const e=document.createElement(t);e.className=c;if(x)e.textContent=x;return e};
 const link=(a,s)=>{a.href='https://www.youtube.com/watch?v='+s[0];a.target='_blank';a.rel='noopener';return a};
 const L=S.map(s=>{const li=document.createElement('li'),a=link(el('a','s'),s),b=el('span','t',s[1]),y=link(el('a','y','YouTube'),s);y.setAttribute('aria-label','Open on YouTube: '+s[1]);
-if(s[2]&&!fold(s[1]).startsWith(fold(s[2])))b.append(el('span','c',s[2]));a.append(b,el('span','d',fmt(s[3])));li.append(a,y);$('l').append(li);
-const o={li,s,k:fold(s[1]+' '+s[2])};a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();start(vis,vis.indexOf(o))};return o});
+const sub=[s[2]&&!fold(s[1]).startsWith(fold(s[2]))?s[2]:'',fmt(s[3])].filter(Boolean).join(' · ');if(sub)b.append(el('span','c',sub));a.append(b);const k=el('button','k');li.append(a,y,k);$('l').append(li);
+const o={li,s,b:k,k:fold(s[1]+' '+s[2])};k.onclick=()=>toggle(o);a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();start(vis,vis.indexOf(o))};return o});
+const by=new Map(L.map(o=>[o.s[0],o]));let mine=[],shared=[],view='all',batch=null,bi=0,clr=0;
 let vis=L,Q=[],at=0,yt=null,ready=false,loading=false,fails=0;$('n').textContent=S.length.toLocaleString()+' songs.';
 const mix=x=>{const a=x.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const say=t=>$('m').textContent=t;
@@ -43,8 +45,32 @@ Q[at].li.classList.add('bad');say('Skipped “'+Q[at].s[1]+'”: it can’t play
 const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=no;document.head.append(s)}
 $('x').onclick=()=>go(at+1);$('b').onclick=()=>go(at-1);$('w').onclick=()=>Q[at].li.scrollIntoView({block:'center'});
 $('c').onclick=()=>{if(ready)yt.stopVideo();$('p').hidden=true;document.body.classList.remove('p');document.querySelectorAll('li.on').forEach(e=>e.classList.remove('on'))};
-$('q').oninput=()=>{const w=fold($('q').value).split(/\s+/).filter(Boolean);vis=L.filter(o=>{const ok=w.every(x=>o.k.includes(x));o.li.hidden=!ok;return ok});const n=vis.length;
-$('none').hidden=n>0;$('r').disabled=$('f').disabled=!n;$('r').textContent=w.length?'Shuffle '+n+(n===1?' match':' matches'):'Shuffle all';$('f').textContent='Open '+Math.min(n,50)+' on YouTube'};
-$('r').onclick=()=>start(mix(vis),0);
-$('f').onclick=()=>window.open('https://www.youtube.com/watch_videos?video_ids='+($('q').value.trim()?vis:mix(vis)).slice(0,50).map(o=>o.s[0]).join(','),'_blank','noopener');
+const note=t=>$('t').textContent=t;
+const parse=x=>[...new Set((x||'').match(/[\w-]{11}/g)||[])].map(i=>by.get(i)).filter(Boolean),ids=x=>x.map(o=>o.s[0]).join('');
+const mark=o=>{const on=mine.includes(o);o.b.textContent=on?'✓':'+';o.b.setAttribute('aria-pressed',on);o.b.setAttribute('aria-label',(on?'Remove from':'Add to')+' my playlist: '+o.s[1])};
+function save(){try{localStorage.setItem('bob-mine',ids(mine))}catch(e){}}
+function toggle(o){mine=mine.includes(o)?mine.filter(x=>x!==o):[...mine,o];mark(o);save();clr=0;note('');if(view==='mine')show('mine',true);else label()}
+const base=()=>view==='mine'?mine:view==='shared'?shared:L;
+function show(v,stay){view=v;clr=0;if(!stay){$('q').value='';note('')}
+const set=new Set(base()),fr=document.createDocumentFragment();base().forEach(o=>fr.append(o.li));L.forEach(o=>{if(!set.has(o)){o.li.hidden=true;fr.append(o.li)}});$('l').append(fr);find();if(!stay)window.scrollTo(0,0)}
+function find(){const w=fold($('q').value).split(/\s+/).filter(Boolean);vis=base().filter(o=>{const ok=w.every(x=>o.k.includes(x));o.li.hidden=!ok;return ok});batch=null;bi=0;label()}
+function label(){const n=vis.length,all=view==='all',q=$('q').value.trim(),tot=n;
+$('none').hidden=n>0;$('none').textContent=q?'No songs match that search.':'Nothing here yet. Go back to all songs and tap + beside the ones you want.';
+$('a').hidden=all;$('sv').hidden=view!=='shared';$('sh').hidden=$('cl').hidden=view!=='mine'||!mine.length;$('cl').textContent='Clear';
+$('a').disabled=$('r').disabled=$('f').disabled=!n;$('a').textContent='Play '+(q?n+(n===1?' match':' matches'):'all '+n);
+$('r').textContent=!all?'Shuffle':q?'Shuffle '+n+(n===1?' match':' matches'):'Shuffle all';$('r').className=all?'':'alt';
+$('my').textContent=all?'My playlist ('+mine.length+')':'All songs';
+if(bi>=tot)bi=0;$('f').textContent='Open '+(n?bi+1+'–'+Math.min(bi+50,tot):'')+' on YouTube'}
+$('q').oninput=()=>{note('');find()};
+$('my').onclick=()=>{if(view==='shared')history.replaceState(null,'',location.pathname);show(view==='all'?'mine':'all')};
+$('a').onclick=()=>start(vis,0);$('r').onclick=()=>start(mix(vis),0);
+$('f').onclick=()=>{if(!batch)batch=view==='all'&&!$('q').value.trim()?mix(vis):vis.slice();window.open('https://www.youtube.com/watch_videos?video_ids='+batch.slice(bi,bi+50).map(o=>o.s[0]).join(','),'_blank','noopener');
+if(batch.length>50)note('YouTube takes 50 at a time. Tap again for the next set.');bi+=50;label()};
+$('sv').onclick=()=>{const add=shared.filter(o=>!mine.includes(o));mine=[...mine,...add];add.forEach(mark);save();history.replaceState(null,'',location.pathname);show('mine');note('Added '+add.length+(add.length===1?' song.':' songs.'))};
+$('sh').onclick=async()=>{const u=location.href.split('#')[0]+'#p='+ids(mine);try{if(navigator.share){await navigator.share({title:'Playlist from Blood of Blood',url:u});return}await navigator.clipboard.writeText(u);note('Link copied. Anyone who opens it gets this playlist.')}catch(e){if(e.name!=='AbortError')prompt('Copy this link:',u)}};
+$('cl').onclick=()=>{if(!clr){clr=1;$('cl').textContent='Tap again to clear';return}const old=mine;mine=[];old.forEach(mark);save();show('mine')};
+function hash(){if(!location.hash.startsWith('#p='))return false;shared=parse(chunks(location.hash.slice(3)));if(!shared.length)return false;show('shared');note('A playlist someone shared with you: '+shared.length+(shared.length===1?' song.':' songs.'));return true}
+const chunks=x=>(x.match(/.{11}/g)||[]).join(' ');
+try{mine=parse(chunks(localStorage.getItem('bob-mine')||''))}catch(e){}
+L.forEach(mark);window.onhashchange=hash;if(!hash())label();
 </script></body></html>
